@@ -1,0 +1,654 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEME CHESS</title>
+
+<script type="importmap">
+{
+  "imports": {
+    "chess.js": "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm"
+  }
+}
+</script>
+
+<style>
+:root {
+  --bg:#090b10;
+  --panel:#121722;
+  --panel2:#1a2230;
+  --accent:#a78bfa;
+  --text:#f4f4fa;
+  --muted:#929bad;
+  --light:#e8dfd1;
+  --dark:#718b77;
+}
+
+* {box-sizing:border-box}
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial, sans-serif;
+  min-height:100vh;
+}
+
+header {
+  height:68px;
+  padding:0 20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid #252b38;
+}
+
+.logo {
+  font-size:21px;
+  font-weight:1000;
+  letter-spacing:2px;
+}
+
+.logo span {color:var(--accent)}
+
+.tag {
+  color:var(--accent);
+  font-size:11px;
+  font-weight:bold;
+  border:1px solid #66519b;
+  padding:7px 10px;
+  border-radius:20px;
+}
+
+main {
+  max-width:1100px;
+  margin:auto;
+  padding:25px 16px;
+  display:grid;
+  grid-template-columns:minmax(0,600px) minmax(240px,1fr);
+  gap:25px;
+}
+
+.game-title {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:16px;
+}
+
+h2 {margin:0;font-size:23px}
+.subtitle {color:var(--muted);font-size:12px;margin-top:5px}
+
+.board-wrap {
+  background:var(--panel);
+  border:1px solid #303747;
+  border-radius:16px;
+  padding:10px;
+}
+
+.board {
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  width:100%;
+  aspect-ratio:1;
+  overflow:hidden;
+  border-radius:7px;
+}
+
+.square {
+  border:0;
+  padding:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  cursor:pointer;
+  aspect-ratio:1;
+}
+
+.light {background:var(--light)}
+.dark {background:var(--dark)}
+
+.square.selected {
+  background:#d5c34c;
+}
+
+.square.target::after {
+  content:"";
+  width:25%;
+  height:25%;
+  border-radius:50%;
+  background:#253e2c99;
+  position:absolute;
+}
+
+.square.capture::after {
+  content:"";
+  position:absolute;
+  inset:4%;
+  border:5px solid #263d2c99;
+  border-radius:50%;
+}
+
+.piece {
+  font-size:clamp(25px,7vw,61px);
+  line-height:1;
+  z-index:1;
+  user-select:none;
+  filter:drop-shadow(0 2px 1px #0005);
+}
+
+.white-piece {
+  color:#fff;
+  text-shadow:1px 2px 2px #252525, -1px -1px 1px #333;
+}
+
+.black-piece {
+  color:#161616;
+  text-shadow:0 1px 2px #fff8;
+}
+
+.square:active {filter:brightness(1.2)}
+
+.controls {
+  display:flex;
+  gap:9px;
+  margin-top:13px;
+}
+
+button {
+  font-family:inherit;
+}
+
+.control {
+  flex:1;
+  background:var(--panel2);
+  color:white;
+  border:1px solid #343d4c;
+  border-radius:9px;
+  padding:13px 8px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.control:active {transform:scale(.97)}
+
+.sidebar {
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+}
+
+.card {
+  background:var(--panel);
+  border:1px solid #293142;
+  border-radius:14px;
+  padding:17px;
+}
+
+.card h3 {
+  margin:0 0 14px;
+  font-size:15px;
+}
+
+.status {
+  font-size:17px;
+  font-weight:bold;
+}
+
+.status-sub {
+  color:var(--muted);
+  font-size:12px;
+  margin-top:7px;
+}
+
+.turn {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.turn-icon {
+  width:34px;
+  height:34px;
+  border-radius:9px;
+  background:#262e3e;
+  display:grid;
+  place-items:center;
+  font-size:20px;
+}
+
+.moves {
+  max-height:220px;
+  overflow-y:auto;
+  color:#c8ccda;
+  font-size:13px;
+  line-height:2;
+}
+
+.move-row {
+  display:flex;
+  gap:12px;
+  border-bottom:1px solid #252c38;
+}
+
+.move-number {color:var(--muted);width:22px}
+
+.meme-card {
+  background:linear-gradient(140deg,#201735,#151b2a);
+  border:1px solid #554078;
+  text-align:center;
+}
+
+.meme-card .emoji {
+  font-size:46px;
+  margin-bottom:10px;
+}
+
+.meme-card p {
+  color:#c3b9dc;
+  font-size:12px;
+  line-height:1.6;
+}
+
+footer {
+  text-align:center;
+  color:#687184;
+  padding:25px;
+  font-size:11px;
+}
+
+/* MEME POPUP */
+
+.overlay {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:10;
+  background:#000c;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+
+.overlay.show {display:flex}
+
+.popup {
+  width:min(390px,100%);
+  padding:30px 20px;
+  text-align:center;
+  background:#171d2a;
+  border:1px solid #8065b9;
+  border-radius:22px;
+  box-shadow:0 0 70px #8b5cf655;
+  animation:pop .25s ease-out;
+}
+
+@keyframes pop {
+  from {transform:scale(.7);opacity:0}
+  to {transform:scale(1);opacity:1}
+}
+
+.popup-emoji {font-size:85px}
+
+.popup h1 {
+  font-size:34px;
+  margin:12px 0;
+  color:#c4a8ff;
+}
+
+.popup p {
+  color:#c5cada;
+  line-height:1.5;
+}
+
+.close {
+  background:var(--accent);
+  color:#120c20;
+  border:0;
+  border-radius:10px;
+  padding:13px 30px;
+  font-weight:900;
+  margin-top:12px;
+  cursor:pointer;
+}
+
+@media(max-width:750px) {
+  main {
+    display:flex;
+    flex-direction:column;
+    padding:19px 12px;
+    gap:16px;
+  }
+  .sidebar {display:grid;grid-template-columns:1fr 1fr}
+  .moves-card {grid-column:span 2}
+  .piece {font-size:clamp(27px,10vw,55px)}
+  header {padding:0 14px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">MEME<span>CHESS</span> ♟</div>
+  <div class="tag">BETA VERSION</div>
+</header>
+
+<main>
+<section>
+  <div class="game-title">
+    <div>
+      <h2>Play Chess.</h2>
+      <div class="subtitle">Where every move has a reaction.</div>
+    </div>
+    <div class="tag">1V1</div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="controls">
+    <button class="control" id="undo">↶ Undo</button>
+    <button class="control" id="flip">⇅ Flip</button>
+    <button class="control" id="restart">↻ Restart</button>
+  </div>
+</section>
+
+<aside class="sidebar">
+
+  <div class="card">
+    <h3>GAME STATUS</h3>
+    <div class="turn">
+      <div class="turn-icon" id="turnIcon">♙</div>
+      <div>
+        <div class="status" id="status">White to move</div>
+        <div class="status-sub" id="substatus">Make your first move.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card meme-card">
+    <div class="emoji">🗿</div>
+    <h3>MEME OF THE GAME</h3>
+    <p id="memeText">Lock in. Your opponent is NOT ready.</p>
+  </div>
+
+  <div class="card moves-card">
+    <h3>MOVE HISTORY</h3>
+    <div class="moves" id="moves">
+      No moves yet.
+    </div>
+  </div>
+
+</aside>
+</main>
+
+<footer>
+  MEMECHESS · BUILT DIFFERENT ♟
+</footer>
+
+<div class="overlay" id="overlay">
+  <div class="popup">
+    <div class="popup-emoji" id="popupEmoji">🗿</div>
+    <h1 id="popupTitle">BRILLIANT?!</h1>
+    <p id="popupText">Bro actually cooked.</p>
+    <button class="close" id="closePopup">CONTINUE PLAYING</button>
+  </div>
+</div>
+
+<script type="module">
+import { Chess } from "chess.js";
+
+const game = new Chess();
+
+const board = document.getElementById("board");
+const status = document.getElementById("status");
+const substatus = document.getElementById("substatus");
+const moves = document.getElementById("moves");
+const turnIcon = document.getElementById("turnIcon");
+const overlay = document.getElementById("overlay");
+
+const pieces = {
+  w: {k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
+  b: {k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
+};
+
+let selected = null;
+let flipped = false;
+let lastMove = null;
+
+const names = {
+  p:"Pawn",n:"Knight",b:"Bishop",
+  r:"Rook",q:"Queen",k:"King"
+};
+
+function showMeme(emoji,title,message) {
+  document.getElementById("popupEmoji").textContent=emoji;
+  document.getElementById("popupTitle").textContent=title;
+  document.getElementById("popupText").textContent=message;
+  overlay.classList.add("show");
+}
+
+document.getElementById("closePopup").onclick=()=>{
+  overlay.classList.remove("show");
+};
+
+function render() {
+  board.innerHTML="";
+
+  const files = flipped
+    ? ["h","g","f","e","d","c","b","a"]
+    : ["a","b","c","d","e","f","g","h"];
+
+  const ranks = flipped
+    ? ["1","2","3","4","5","6","7","8"]
+    : ["8","7","6","5","4","3","2","1"];
+
+  const legal = selected
+    ? game.moves({square:selected,verbose:true})
+    : [];
+
+  ranks.forEach((rank,r)=>{
+    files.forEach((file,c)=>{
+      const square=file+rank;
+      const piece=game.get(square);
+
+      const el=document.createElement("button");
+      el.className="square "+((r+c)%2===0?"light":"dark");
+
+      if(selected===square) el.classList.add("selected");
+
+      if(legal.some(m=>m.to===square)) {
+        el.classList.add(piece?"capture":"target");
+      }
+
+      if(lastMove && (lastMove.from===square || lastMove.to===square)) {
+        el.style.boxShadow="inset 0 0 0 3px #f6db60";
+      }
+
+      if(piece) {
+        const span=document.createElement("span");
+        span.className="piece "+(piece.color==="w"?"white-piece":"black-piece");
+        span.textContent=pieces[piece.color][piece.type];
+        el.appendChild(span);
+      }
+
+      el.onclick=()=>clickSquare(square);
+      board.appendChild(el);
+    });
+  });
+
+  updateInfo();
+  updateMoves();
+}
+
+function updateInfo() {
+  if(game.isCheckmate()) {
+    status.textContent="CHECKMATE!";
+    substatus.textContent=(game.turn()==="w"?"Black":"White")+" wins!";
+    turnIcon.textContent="👑";
+  } else if(game.isDraw()) {
+    status.textContent="DRAW!";
+    substatus.textContent="Game over.";
+    turnIcon.textContent="🤝";
+  } else {
+    status.textContent=game.turn()==="w"?"White to move":"Black to move";
+    substatus.textContent=game.isCheck()?"⚠ CHECK!":"Your turn. Make a move.";
+    turnIcon.textContent=game.turn()==="w"?"♙":"♟";
+  }
+}
+
+function updateMoves() {
+  const history=game.history();
+
+  if(!history.length) {
+    moves.textContent="No moves yet.";
+    return;
+  }
+
+  moves.innerHTML="";
+
+  for(let i=0;i<history.length;i+=2) {
+    const row=document.createElement("div");
+    row.className="move-row";
+
+    const number=document.createElement("span");
+    number.className="move-number";
+    number.textContent=(i/2+1)+".";
+
+    const white=document.createElement("span");
+    white.textContent=history[i];
+
+    const black=document.createElement("span");
+    black.textContent=history[i+1]||"";
+
+    row.append(number,white,black);
+    moves.appendChild(row);
+  }
+
+  moves.scrollTop=moves.scrollHeight;
+}
+
+function clickSquare(square) {
+  if(game.isGameOver()) return;
+
+  const piece=game.get(square);
+
+  if(!selected) {
+    if(piece && piece.color===game.turn()) {
+      selected=square;
+      render();
+    }
+    return;
+  }
+
+  if(piece && piece.color===game.turn()) {
+    selected=square;
+    render();
+    return;
+  }
+
+  const legal=game.moves({square:selected,verbose:true});
+
+  if(!legal.some(m=>m.to===square)) {
+    selected=null;
+    render();
+    return;
+  }
+
+  const from=selected;
+  const movingPiece=game.get(from);
+  const target=game.get(square);
+
+  let result;
+
+  try {
+    result=game.move({
+      from,
+      to:square,
+      promotion:"q"
+    });
+  } catch(e) {
+    selected=null;
+    render();
+    return;
+  }
+
+  selected=null;
+  lastMove={from,to:square};
+
+  afterMove(result,movingPiece,target);
+  render();
+}
+
+function afterMove(result,movingPiece,target) {
+  document.getElementById("memeText").textContent=
+    "Move "+game.history().length+": "+result.san;
+
+  if(game.isCheckmate()) {
+    showMeme("💀","CHECKMATE!",
+      "BRO JUST ENDED THE WHOLE CAREER. GG.");
+    return;
+  }
+
+  if(game.isDraw()) {
+    showMeme("🤝","DRAW?!",
+      "Nobody wanted to win apparently 😭");
+    return;
+  }
+
+  if(game.isCheck()) {
+    showMeme("😳","CHECK!",
+      "KING IS UNDER PRESSURE. LOCK IN.");
+    return;
+  }
+
+  if(target) {
+    showMeme("😭","CAPTURED!",
+      "Bro really said YOUR PIECE IS MINE.");
+    return;
+  }
+
+  // Fun, approximate brilliant moment.
+  // This is a meme trigger, not an engine evaluation.
+  if(movingPiece.type!=="p" && movingPiece.type!=="k"
+      && Math.random()<0.035) {
+    showMeme("🗿","BRILLIANT?!",
+      "BRO MIGHT ACTUALLY BE HIM. ABSOLUTE CINEMA.");
+  }
+}
+
+document.getElementById("undo").onclick=()=>{
+  const move=game.undo();
+  if(move) {
+    selected=null;
+    lastMove=null;
+    document.getElementById("memeText").textContent="The plot has changed.";
+    overlay.classList.remove("show");
+    render();
+  }
+};
+
+document.getElementById("restart").onclick=()=>{
+  game.reset();
+  selected=null;
+  lastMove=null;
+  overlay.classList.remove("show");
+  document.getElementById("memeText").textContent="Lock in. Your opponent is NOT ready.";
+  render();
+};
+
+document.getElementById("flip").onclick=()=>{
+  flipped=!flipped;
+  render();
+};
+
+render();
+</script>
+
+</body>
+</html>
